@@ -1278,6 +1278,7 @@
             <!-- </p> -->
             <p>
                 <span class="miniheader">Other Games</span><br>
+                <button onclick="menuize('2 Card Poker')" class="menubutton casinobutton2">2 Card Poker<br>🥰</button>
                 <button onclick="menuize('5 Card Pai Gow')" class="menubutton paigowbutton">5 Card Pai Gow<br>5️⃣</button>
                 <button onclick="menuize('Andar Bahar')" class="menubutton casinobutton3">Andar Bahar<br>🐘</button>
                 <button onclick="menuize('Big Six')" class="menubutton blackjackbutton">Big Six<br>💵</button>
@@ -1481,6 +1482,7 @@
             
             bets = {
                 "Cee-lo": {"Ante": big},
+                "2 Card Poker": {"Ante": big, "Play": big},
                 "Three Card Poker": {"Ante": big, "Play": big, "PairPlus": medium, "Six Card Bonus": medium},
                 "Californian Three Card": {"Ante": big, "Play": big, "Bonus": medium},
                 "Three Card Blackjack": {"Ante": big, "Raise": big, "Ace Plus": medium},
@@ -2128,6 +2130,9 @@
             }
             else if(game == "Flop Poker"){
                 playershand1.innerHTML = dealershand.innerHTML = `<button class="acard"></button><button class="acard"></button><button class="acard"></button>`
+            }
+            else if(game == "2 Card Poker"){
+                playershand1.innerHTML = dealershand.innerHTML = `<button class="acard"></button><button class="acard"></button>`
             }
             else if(game == "3 Shot Poker"){
                 playershand1.innerHTML = `<button class="acard"></button><button class="acard"></button>` 
@@ -3294,12 +3299,11 @@
 
             if(LWGAMES.includes(game)){
                 filler = {
-                    "Three Card Poker": ["3 Card", "Casino Brag"],
                     "DJ Wild": ["Deuces Wild Xtreme"],
                     "Let It Ride": ["Take 2 Back"],
                     "Run'Em Twice": ["Criss Cross Poker"],
                     "I Luv Suits": ["Run'Em Twice"],
-                    "Three Card Poker": ["Three Card Prime", "3 Card"],
+                    "Three Card Poker": ["Three Card Prime", "3 Card", "Casino Brag"],
 
                     //some bacc and pai gow games belong here
                     // "Blackjack Switch": ["Blackjack Flip"],
@@ -3340,6 +3344,21 @@
                 }
                 else{
                     dealershand.innerHTML = `<button class="acard"></button><button class="acard"></button><button class="acard"></button>`
+                    buttonp.innerHTML = `<button class="button letsdeal" onclick="play('fold')">Fold</button><button class="button letsdeal" onclick="play(1)">Play</button>`
+                }
+            }
+            if((game == "2 Card Poker") && (Object.entries(bets).length > 0)){
+                shadowbutton("ante")
+                shadowbutton("pokerroyalty")
+                shadowbutton("fourcardbonus")
+                setTimeout(() => playershand1.innerHTML = cardFormat([newdeck[0], ""]), 100)
+                setTimeout(() => playershand1.innerHTML = cardFormat([newdeck[0], newdeck[1]]), 200)
+                setTimeout(() => dealershand.innerHTML = cardFormat([newdeck[2], ""]), 100)
+                if(bets["Ante"] == undefined){
+                    play()
+                }
+                else{
+                    dealershand.innerHTML = `<button class="acard"></button><button class="acard"></button>`
                     buttonp.innerHTML = `<button class="button letsdeal" onclick="play('fold')">Fold</button><button class="button letsdeal" onclick="play(1)">Play</button>`
                 }
             }
@@ -4894,6 +4913,18 @@
                 drez = evalthree(newdeck.slice(3, 6))
                 srez = Math.max(...getCombinations(newdeck.slice(0, 6), 5).map(x => evalfive(x)))
             }
+            else if(game == "2 Card Poker"){
+                if(nofold && mymode == "Player" && bets["Ante"] != undefined){
+                    money -= bets["Ante"]
+                    cash.textContent = nm(money)
+                    cheque_play.innerHTML = chipify(bets["Ante"])
+                }
+
+                setTimeout(() => dealershand.innerHTML = cardFormat([newdeck[2], newdeck[3]]), 100)
+                prez = evaltwo(newdeck.slice(0, 2))
+                drez = evaltwo(newdeck.slice(2, 4))
+                frez = evalfour(newdeck.slice(0, 4))
+            }
             else if(game == "Poker-Jack"){
                 if(nofold && mymode == "Player" && bets["Blackjack Ante"] != undefined){
                     if(multiplier.includes("Poker")){
@@ -6276,6 +6307,75 @@
                         gainsarray.push(`Bonus: Loss`)
                     }
                 }
+            }
+            else if(game == "2 Card Poker"){
+
+                if(nofold && bets["Ante"] != undefined){
+                    if(drez < 200){ 
+                        if(drez < prez){
+                            payobj["Play"] = bets["Ante"]
+                            payobj["Ante"] = bets["Ante"] * 2
+                        }
+                        else{
+                            payobj["Play"] = bets["Ante"]
+                            payobj["Ante"] = bets["Ante"]
+                        }
+                    }
+                    else if(drez == prez){
+                        payobj["Play"] = bets["Ante"]
+                        payobj["Ante"] = bets["Ante"]
+                    }
+                    else if(drez > prez){
+                        payobj["Play"] = 0
+                        payobj["Ante"] = 0
+                    }
+                    else if(drez < prez){
+                        payobj["Play"] = bets["Ante"] * 2
+                        payobj["Ante"] = bets["Ante"] * 2
+                    }
+                    gainsarray.push("Ante: " + (payobj["Ante"] > 0  ? ("+$" + nm(payobj["Ante"])) : "Loss"))
+                    gainsarray.push("Play: " + (payobj["Play"] > 0  ? ("+$" + nm(payobj["Play"])) : "Loss"))
+                }
+
+                if(bets["Four Card Bonus"] != undefined){
+                    achievement = ""
+                    if(frez >= 7000000){
+                        achievement = "Four of a Kind"
+                    }
+                    else if(frez >= 6000000){
+                        achievement = "Straight Flush"
+                    }
+                    else if(frez >= 5000000){
+                        achievement = "Three of a Kind"
+                    }
+                    else if(frez >= 4000000) achievement = "Flush"
+                    else if(frez >= 3000000) achievement = "Straight"
+                    else if(frez >= 2000000) achievement = "Two Pair"
+
+                    if(achievement != ""){
+                        payobj["Four Card Bonus"] = bets["Four Card Bonus"] * (payouts[game]["Four Card Bonus"][tables_fourcardbonus.value][achievement] + 1)
+                    }
+                    else{
+                        payobj["Four Card Bonus"] = 0
+                    }
+                    gainsarray.push("Four Card Bonus: " + (payobj["Four Card Bonus"] > 0  ? ("+$" + nm(payobj["Four Card Bonus"])) : "Loss"))
+                }
+
+                if(bets["Poker Royalty"] != undefined){
+                    kqc = newdeck.slice(0, 4).join("").replace(/K/g, "Q").split("Q").length - 1
+
+
+                    if(kqc >= 2){
+                        payobj["Poker Royalty"] = bets["Poker Royalty"] * (payouts[game]["Poker Royalty"][tables_pokerroyalty.value][kqc + " Kings/Queens"] + 1)
+                    }
+                    else{
+                        payobj["Poker Royalty"] = 0
+                    }
+
+                    gainsarray.push("Poker Royalty: " + (payobj["Poker Royalty"] > 0  ? ("+$" + nm(payobj["Poker Royalty"])) : "Loss"))
+                }
+
+
             }
             else if(game == "Three Card Blackjack"){
 
@@ -14852,6 +14952,11 @@
                     `${B("Ante")}`,
                     `${B("Play")}`,
                 ],
+                "2 Card Poker": [
+                    `${B("Poker Royalty")}${B("Four Card Bonus")}`,
+                    `${B("Ante")}`,
+                    `${B("Play")}`,
+                ],
                 "Casino Brag": [
                     `${B("PairPlus")}`,
                     `${B("Ante")}`,
@@ -15159,7 +15264,7 @@
             }
             else{
                 wonmoney.style.display = "none"
-                if(["Three Card Poker", "Vega$ 3 Poker", "Californian Three Card", "3 Card Blitz", "Canberra Poker", "3 Card", "Casino Brag", "Three Card Prime", "Miami Four Card", "Super 4 Poker", "Ultimate Texas Hold'Em", "Xtreme Hold'Em", "Jackpot Hold'Em", "Heads Up Hold'Em", "Caribbean Stud Poker", "Deuces Wild Xtreme", "Crazy 4 Poker", "Four Card Poker", "Double Hook Poker", "Four Card Prime", "Six Card Poker"].includes(game)){
+                if(["Three Card Poker", "Vega$ 3 Poker", "2 Card Poker",  "Californian Three Card", "3 Card Blitz", "Canberra Poker", "3 Card", "Casino Brag", "Three Card Prime", "Miami Four Card", "Super 4 Poker", "Ultimate Texas Hold'Em", "Xtreme Hold'Em", "Jackpot Hold'Em", "Heads Up Hold'Em", "Caribbean Stud Poker", "Deuces Wild Xtreme", "Crazy 4 Poker", "Four Card Poker", "Double Hook Poker", "Four Card Prime", "Six Card Poker"].includes(game)){
                     bets["Play"] = 0
                     cheque_play.innerHTML = "Play"
                 }
@@ -15292,6 +15397,11 @@
                 awakenbutton("pairplus")
                 awakenbutton("sixcardbonus")
                 //awakenbutton("jackpot")
+            }
+            if(game == "2 Card Poker"){
+                awakenbutton("ante")
+                awakenbutton("pokerroyalty")
+                awakenbutton("fourcardbonus")
             }
             else if(game == "3 Card"){
                 awakenbutton("ante")
@@ -15820,6 +15930,7 @@
             if(document.getElementById("cheque_" + nospace(name)) != undefined && mymode != "Dealer") document.getElementById("cheque_" + nospace(name)).classList.add("gray")
         }
 
+        doubs = ["AA", "KK", "QQ", "JJ", "TT", "99", "88", "77", "66", "55", "44", "33", "22"]
         trips = ["AAA", "KKK", "QQQ", "JJJ", "TTT", "999", "888", "777", "666", "555", "444", "333", "222"]
         tripsbrag = ["333", "AAA", "KKK", "QQQ", "JJJ", "TTT", "999", "888", "777", "666", "555", "444", "222"]
         pairs = ["AA", "KK", "QQ", "JJ", "TT", "99", "88", "77", "66", "55", "44", "33", "22"]
@@ -15857,6 +15968,29 @@
                 }
             }
             return 0 /*nothing*/ + 400 * unorder.indexOf(nums[0]) + 20 * unorder.indexOf(nums[1]) + unorder.indexOf(nums[2])
+        }
+
+        function evaltwo(twocardone){
+            onehand = twocardone.sort((a,b) => unorder.indexOf(b[0]) - unorder.indexOf(a[0]))
+            flush = ["CC", "DD", "HH", "SS"].includes(onehand.map(x => x[1]).join(""))
+            nums = onehand.map(x => x[0]).join("")
+            for(x = 0; x < straights2.length; x++){
+                if(nums == straights2[x]){
+                    if(flush){
+                        return 40000 + x
+                    }
+                    else return 20000 + /*strt*/ x
+                }
+            }
+            if(flush){
+                return 10000/*flush*/ + 20 * unorder.indexOf(nums[0]) + unorder.indexOf(nums[1])
+            }
+            for(x = 0; x < doubs.length; x++){
+                if(nums.includes(doubs[x])){
+                    return 30000 + /*"two of a kind"*/ unorder.indexOf(doubs[x][0])
+                }
+            }
+            return 0 /*nothing*/ + 20 * unorder.indexOf(nums[0]) + unorder.indexOf(nums[1])
         }
 
         function evalbrag(threecardone){ //finish
@@ -22055,6 +22189,38 @@
                 ]
                 */
             },
+            "2 Card Poker": {
+                "Poker Royalty": [
+                    {
+                        "4 Kings/Queens": 100,
+                        "3 Kings/Queens": 50,
+                        "2 Kings/Queens": 10,
+                    },
+                    {
+                        "4 Kings/Queens": 100,
+                        "3 Kings/Queens": 50,
+                        "2 Kings/Queens": 10,
+                    },
+                ],
+                "Four Card Bonus": [
+                    {
+                        "Four of a Kind": 100,
+                        "Straight Flush": 40,
+                        "Three of a Kind": 9,
+                        "Flush": 6,
+                        "Straight": 4,
+                        "Two Pair": 2,
+                    },
+                    {
+                        "Four of a Kind": 80,
+                        "Straight Flush": 40,
+                        "Three of a Kind": 7,
+                        "Flush": 6,
+                        "Straight": 5,
+                        "Two Pair": 2,
+                    },
+                ],
+            },
             "3 Card": {
                 "Ante Bonus": [
                 {
@@ -24082,8 +24248,8 @@
             else if(["Player", "Player Pair", "Front", "5 Card", "5 Shot", "Trips Plus Wild", "All 6", "Big 8", "Round 2", "Super Shot", "3 Card", "Board Bonus", "High", "Odds", "DJ 10", "Lucky 11s", "Five Card Bonus", "Bonus", "Trips", "Aces Baby", "Sweet 17", "Trilux", "Casino Queen", "Golden Talons Player"].includes(m)) return "fuchsia"
             else if(["Banker", "Banker Pair", "Back", "Insurance", "Player Bonus", "Knockout", "Spinner's Tails", "Suited Lucky 11s", "Small", "Big", "Don't Pass", "Passe", "Manque", "1-18", "19-36", "3-Up Bonus", "Lightning Hand", "Breakout Bonus", "Banker/Player", "Golden Talons Banker", "Over 7", "Over/Under 7", "Same Suit", "3 Card Bonus", "Andar", "Six Card Bonus"].includes(m)) return "cyan"
             else if(["Match the Dealer", "Two Way Bad Beat", "Round 3", "Aces", "🇺🇸", "Tails", "Moon 8", "Fortune 8", "DJ 11", "Koi 8", "Pocket Bonus", "Dead Man's Hand Blackjack", "Double Dice", "Panda 8", "Bad Beat", "Pair Up Plus", "Wild 7"].includes(m)) return "blue"
-            else if(m[0] == "$" || ["Any Triple", "Triple 1/6", "Triple 3", "Super Tie", "Dragon 7", "Super Tie", "Super 7", "Ox Bonus", "Jin Chan 7", "21+3", "Goin Wild", "Bet The Set 21", "Any Seven", "Round 1B", "Wild 5", "Turtle Tiebreak Banker", "Turtle Tiebreak Player", "Turtle Tiebreak Player/Banker", "Turtle Tiebreak Tie", "Dragon", "Dragon/Tiger", "Player's 3", "Yahtzee", "Tie With 0", "Pair Plus"].includes(m)) return "green"
-            else if(["Hole Card Bonus", "Dealer", "Bad Beat Xtreme", "Pairs and Trips", "Straight Flush Bonus", "2-Card 9/7", "Any Craps", "Impair", "Aces Up", "Pair", "Odd", "Even", "Spinner's Heads", "Little 8", "Lucky Ladies", "Round 1A", "4 Card Bonus", "6 Card Bounty", "Bust'N Loose", "Aces Plus", "Push 22", "Push 26", "1 Over 0", "Under 7", "Sweet 16", "Flop Bonus", "10/8 Push", "PairPlus", "Bahar", "Kings Chest", "Poker Play", "Vega$ 4"].includes(m)) return "violet"
+            else if(m[0] == "$" || ["Any Triple", "Triple 1/6", "Triple 3", "Super Tie", "Dragon 7", "Super Tie", "Super 7", "Ox Bonus", "Jin Chan 7", "21+3", "Goin Wild", "Bet The Set 21", "Any Seven", "Round 1B", "Wild 5", "Turtle Tiebreak Banker", "Turtle Tiebreak Player", "Turtle Tiebreak Player/Banker", "Turtle Tiebreak Tie", "Dragon", "Dragon/Tiger", "Player's 3", "Yahtzee", "Tie With 0", "Pair Plus", "Four Card Bonus"].includes(m)) return "green"
+            else if(["Hole Card Bonus", "Dealer", "Bad Beat Xtreme", "Pairs and Trips", "Straight Flush Bonus", "2-Card 9/7", "Any Craps", "Impair", "Aces Up", "Pair", "Odd", "Even", "Spinner's Heads", "Little 8", "Lucky Ladies", "Round 1A", "4 Card Bonus", "6 Card Bounty", "Bust'N Loose", "Aces Plus", "Push 22", "Push 26", "1 Over 0", "Under 7", "Sweet 16", "Flop Bonus", "10/8 Push", "PairPlus", "Bahar", "Kings Chest", "Poker Play", "Vega$ 4", "Poker Royalty"].includes(m)) return "violet"
             else return "orange" //default??
             //else if([""].includes(m)) return "violet"
             //yellow, violet, salmon
@@ -24234,6 +24400,9 @@
             }
             else if(game == "Three Card Prime"){
                 adjustablegamerule.innerHTML = `Three Card Prime is a fun game where the goal is to have a better three-card poker hand than the dealer.<br><br>You start by placing a bet on the Ante, and optionally placing bets on the Player Bonus, Prime Bonus, and All 6 side bets.<br><br>After placing bets, you receive three cards, which ideally form a high 3-card poker hand. You decide whether to Fold, or to Play; if you Fold you will give up your Ante bet and the game is over, while if you Play you make a Play bet equal to your Ante bet.<br><br>Assuming you haven't folded, you will compete against the dealer, who reveals their three cards. If the dealer has less than a Queen-high, they do not qualify, and your Ante bet will be paid 1:1 while the Play bet will push. Otherwise, the dealer qualifies, and you are compared to them. If the dealer has a better hand, you lose your Ante and Play bets. If the dealer has a worse hand, you are paid 1:1 on your Ante and Play bets. If the dealer and you have the same hand, your Ante and Play bet will push.<br><br>If you have an especially good hand, you will be given a Play Bonus which is paid proportional to your Play bet according to a pay table. If you lose with a really good hand, known as a Bad Beat, the Play Bonus will be even higher.<br><br>The Prime Bonus side bet is paid based on whether you, or you and the dealer, have all the same color on all of the cards.<br><br>The All 6 side bet is paid based on the best 5-card poker hand that can be made with the six cards held by the player and dealer.<br><br>The Player Bonus side bet pays based on the 3-card poker hand value of the player, regardless of the dealer's hand. If the player has a pair or more, the dealer reveals another card - if this card is a two (deuce) then the Player Bonus is even higher than usual.`
+            }
+            else if(game == "2 Card Poker"){
+                adjustablegamerule.innerHTML = `2 Card Poker is a fun game where the goal is to have a better two-card poker hand than the dealer.<br><br>You start by placing a bet on the Ante.<br><br>After placing your bet, you receive two cards, which ideally form a high 2-card poker hand. You decide whether to Fold, or to Play; if you Fold you will give up your Ante bet and the game is over, while if you Play you make a Play bet equal to your Ante bet.<br><br>Assuming you haven't folded, you will compete against the dealer, who reveals their three cards. If the dealer has less than a Queen-high, they do not qualify, and your Ante bet will be paid 1:1 while the Play bet will push. Otherwise, the dealer qualifies, and you are compared to them. If the dealer has a better hand, you lose your Ante and Play bets. If the dealer has a worse hand, you are paid 1:1 on your Ante and Play bets. If the dealer and you have the same hand, your Ante and Play bet will push.`
             }
             else if(game == "Four Card Frenzy"){
                 adjustablegamerule.innerHTML = `Four Card Frenzy is a fun game where the goal is to have a better four-card poker hand than the dealer.<br><br>You start by placing equal bets on the Ante and Odds, and optionally placing bets on the 4 Card Bonus and Prime Bonus side bets,<br><br>After placing bets, you receive five cards, which you use to form the best 4-card poker hand. You decide whether to Fold, or to Raise; if you Fold you will give up your Ante bet and the game is over, while if you Raise you make a Raise bet equal to your Ante bet. If you have a pair of aces or better, your Raise bet can be three times your original Ante bet.<br><br>Assuming you haven't folded, you will compete against the dealer, who reveals their best four cards (out of five). If the dealer has less than a King-high, they do not qualify, and your Ante bet will be paid 1:1 while the Play and Odds bets will push. Otherwise, the dealer qualifies, and you are compared to them. If the dealer has a better hand, you lose your Ante, Raise, and Odds bets. If the dealer has a worse hand, you are paid 1:1 on your Ante and Raise bets while your Odds will push. If the dealer and you have the same hand, your Ante, Raise, and Play bets will push.<br><br>If you have a straight or better, your Odds bet will be paid out proportionally according to the pay table. If you lose with a really good hand, known as a Bad Beat, the Odds payout will be even higher.<br><br>The Prime Bonus side bet is paid based on whether you dealt four or five cards of the same color.<br>The 4 Card Bonus pays out based on the player's best 4-card hand, regardless of what the dealer has.`
